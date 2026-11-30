@@ -111,6 +111,7 @@ class Helper_Translation_Discussion extends GP_Translation_Helper {
 		add_action( 'pre_comment_on_post', array( $this, 'refuse_comment_on_hidden_discussion' ) );
 		add_filter( 'rest_comment_query', array( $this, 'keep_discussions_out_of_unscoped_comment_queries' ), 20, 2 );
 		add_filter( 'comments_clauses', array( $this, 'exclude_discussions_from_comment_clauses' ), 10, 2 );
+		add_filter( 'comment_feed_where', array( $this, 'exclude_discussions_from_comment_feeds' ) );
 	}
 
 	/**
@@ -396,13 +397,16 @@ class Helper_Translation_Discussion extends GP_Translation_Helper {
 	 * every match, so its total would tell whether a word appears in a discussion the
 	 * user may not view. Nothing in the plugin lists comments this way.
 	 *
+	 * An id below 1 counts as naming no post.
+	 *
 	 * @param array           $args    The WP_Comment_Query arguments.
 	 * @param WP_REST_Request $request The request.
 	 *
 	 * @return array
 	 */
 	public function keep_discussions_out_of_unscoped_comment_queries( $args, $request ) {
-		if ( empty( $request['post'] ) ) {
+		$post_ids = array_map( 'intval', (array) $request['post'] );
+		if ( ! $post_ids || min( $post_ids ) < 1 ) {
 			// The cache domain is part of the query's cache key, a custom argument would not be.
 			$args['cache_domain'] = self::EXCLUDE_DISCUSSIONS_CACHE_DOMAIN;
 		}
@@ -424,16 +428,40 @@ class Helper_Translation_Discussion extends GP_Translation_Helper {
 	 * @return array
 	 */
 	public function exclude_discussions_from_comment_clauses( $clauses, $query ) {
-		global $wpdb;
-
 		if ( self::EXCLUDE_DISCUSSIONS_CACHE_DOMAIN !== $query->query_vars['cache_domain'] ) {
 			return $clauses;
 		}
 
-		$exclusion        = $wpdb->prepare( "{$wpdb->comments}.comment_post_ID NOT IN ( SELECT ID FROM {$wpdb->posts} WHERE post_type = %s )", self::POST_TYPE );
+		$exclusion        = self::discussions_exclusion_sql();
 		$clauses['where'] = $clauses['where'] ? $clauses['where'] . ' AND ' . $exclusion : $exclusion;
 
 		return $clauses;
+	}
+
+	/**
+	 * Excludes the comments on shadow posts from the comment feeds.
+	 *
+	 * Discussions are read on their originals, not in the site's comment feeds.
+	 *
+	 * @param string $where The WHERE clause of the comment feed query.
+	 *
+	 * @return string
+	 */
+	public function exclude_discussions_from_comment_feeds( $where ) {
+		$exclusion = self::discussions_exclusion_sql();
+
+		return $where ? $where . ' AND ' . $exclusion : 'WHERE ' . $exclusion;
+	}
+
+	/**
+	 * Gets the SQL condition that excludes the comments on shadow posts.
+	 *
+	 * @return string
+	 */
+	private static function discussions_exclusion_sql(): string {
+		global $wpdb;
+
+		return $wpdb->prepare( "{$wpdb->comments}.comment_post_ID NOT IN ( SELECT ID FROM {$wpdb->posts} WHERE post_type = %s )", self::POST_TYPE );
 	}
 
 	/**
