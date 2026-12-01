@@ -470,6 +470,50 @@ class Ajax_Request_Test extends WP_Ajax_UnitTestCase {
 		$this->assertCount( 0, $public_search->get_data() );
 	}
 
+	function test_rest_comment_total_does_not_count_a_hidden_discussion_named_by_a_post_id_that_is_not_positive() {
+		$set         = $this->create_set( 'de' );
+		$hidden      = $this->create_original( $set, -2, 'Hidden string' );
+		$hidden_post = $this->create_discussion( $hidden, $this->gp->user->create_admin(), 'Hidden feedback' );
+
+		wp_set_current_user( 0 );
+		$response = $this->rest(
+			'GET',
+			'/wp/v2/comments',
+			array(
+				'post'   => array( -$hidden_post ),
+				'search' => 'Hidden feedback',
+			)
+		);
+
+		$this->assertSame( '0', $response->get_headers()['X-WP-Total'] );
+		$this->assertCount( 0, $response->get_data() );
+	}
+
+	function test_comment_feed_leaves_out_discussion_comments() {
+		$set    = $this->create_set( 'de' );
+		$hidden = $this->create_original( $set, -2, 'Hidden string' );
+		$this->create_discussion( $hidden, $this->gp->user->create_admin(), 'Hidden feedback' );
+		$post_id = self::factory()->post->create();
+		self::factory()->comment->create(
+			array(
+				'comment_post_ID' => $post_id,
+				'comment_content' => 'Blog comment',
+			)
+		);
+
+		wp_set_current_user( 0 );
+		$feed     = new WP_Query(
+			array(
+				'feed'         => 'rss2',
+				'withcomments' => 1,
+			)
+		);
+		$contents = wp_list_pluck( $feed->comments, 'comment_content' );
+
+		$this->assertContains( 'Blog comment', $contents );
+		$this->assertNotContains( 'Hidden feedback', $contents );
+	}
+
 	function test_rest_excludes_discussions_when_the_same_query_was_cached_without_the_exclusion() {
 		$set    = $this->create_set( 'de' );
 		$public = $this->create_original( $set, 0, 'Public string' );
