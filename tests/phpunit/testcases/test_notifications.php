@@ -100,7 +100,7 @@ class GP_Test_Notifications extends GP_UnitTestCase {
 	/**
 	 * Test that a user who commented on the discussion gets the participant opt-in message.
 	 */
-	function test_optin_message_for_a_commenter_on_the_discussion() {
+	public function test_optin_message_for_a_commenter_on_the_discussion() {
 		wp_set_current_user( $this->user2_id );
 		$this->create_comment( $this->user2_id, $this->post_id, 'Testing a comment.', 0, array() );
 
@@ -112,7 +112,7 @@ class GP_Test_Notifications extends GP_UnitTestCase {
 	/**
 	 * Test that a comment on another discussion does not count for an original without a discussion.
 	 */
-	function test_optin_message_ignores_comments_on_other_discussions() {
+	public function test_optin_message_ignores_comments_on_other_discussions() {
 		wp_set_current_user( $this->user2_id );
 		$this->create_comment( $this->user2_id, $this->post_id, 'Testing a comment.', 0, array() );
 		$original = $this->factory->original->create( array( 'project_id' => $this->set->project_id ) );

@@ -264,6 +264,9 @@ class GP_Test_WPorg_Notifications extends GP_UnitTestCase {
 		$this->assertStringNotContainsString( 'because you are a GTE', $message );
 	}
 
+	/**
+	 * Test that a user who commented on the discussion gets the participant message.
+	 */
 	public function test_commenter_message_shows_on_a_discussion_the_user_took_part_in() {
 		$this->require_multisite();
 		$user = $this->create_opted_in_user();
@@ -272,6 +275,9 @@ class GP_Test_WPorg_Notifications extends GP_UnitTestCase {
 		$this->assertStringContainsString( 'where you have taken part', $this->optin_message( $user, 'nl' ) );
 	}
 
+	/**
+	 * Test that a comment on another discussion does not count for an original without a discussion.
+	 */
 	public function test_commenter_message_does_not_show_for_a_comment_on_another_discussion() {
 		$this->require_multisite();
 		$user = $this->create_opted_in_user();
