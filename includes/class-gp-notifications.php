@@ -745,7 +745,8 @@ class GP_Notifications {
 		}
 		$user            = wp_get_current_user();
 		$is_user_opt_out = self::is_user_opt_out_in_discussion( $original_id, $user );
-		if ( ! $is_user_opt_out ) {
+		$comments        = array();
+		if ( ! $is_user_opt_out && $post_id ) {
 			$comments = get_comments(
 				array(
 					'user_id'            => $user->ID,
@@ -753,6 +754,8 @@ class GP_Notifications {
 					'status'             => 'approve',
 					'type'               => 'comment',
 					'include_unapproved' => array( $user->ID ),
+					'number'             => 1,
+					'fields'             => 'ids',
 				)
 			);
 		}
