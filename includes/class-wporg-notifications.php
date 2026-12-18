@@ -731,7 +731,10 @@ class WPorg_GlotPress_Notifications {
 	 * @return bool Whether the user has made a comment in the discussion.
 	 */
 	private static function is_user_a_commenter_in_the_discussion( int $original_id, WP_User $user ): bool {
-		$post_id  = GP_Notifications::get_post_id( $original_id );
+		$post_id = GP_Notifications::get_post_id( $original_id );
+		if ( ! $post_id ) {
+			return false;
+		}
 		$comments = get_comments(
 			array(
 				'post_id'            => $post_id,
@@ -739,6 +742,8 @@ class WPorg_GlotPress_Notifications {
 				'status'             => 'approve',
 				'type'               => 'comment',
 				'include_unapproved' => array( get_current_user_id() ),
+				'number'             => 1,
+				'fields'             => 'ids',
 			)
 		);
 		if ( empty( $comments ) ) {

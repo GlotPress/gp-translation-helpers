@@ -98,6 +98,32 @@ class GP_Test_Notifications extends GP_UnitTestCase {
 	}
 
 	/**
+	 * Test that a user who commented on the discussion gets the participant opt-in message.
+	 */
+	public function test_optin_message_for_a_commenter_on_the_discussion() {
+		wp_set_current_user( $this->user2_id );
+		$this->create_comment( $this->user2_id, $this->post_id, 'Testing a comment.', 0, array() );
+
+		$message = GP_Notifications::optin_message_for_each_discussion( $this->translation->original_id );
+
+		$this->assertStringContainsString( 'threads where you have participated', $message );
+	}
+
+	/**
+	 * Test that a comment on another discussion does not count for an original without a discussion.
+	 */
+	public function test_optin_message_ignores_comments_on_other_discussions() {
+		wp_set_current_user( $this->user2_id );
+		$this->create_comment( $this->user2_id, $this->post_id, 'Testing a comment.', 0, array() );
+		$original = $this->factory->original->create( array( 'project_id' => $this->set->project_id ) );
+
+		$message = GP_Notifications::optin_message_for_each_discussion( $original->id );
+
+		$this->assertStringNotContainsString( 'threads where you have participated', $message );
+		$this->assertStringContainsString( 'as soon as you get involved', $message );
+	}
+
+	/**
 	 * Test that users who participate in a comment thread gets notification for new replies
 	 */
 	function test_reply_notification() {
