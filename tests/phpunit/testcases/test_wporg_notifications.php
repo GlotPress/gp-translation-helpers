@@ -159,6 +159,27 @@ class GP_Test_WPorg_Notifications extends GP_UnitTestCase {
 		return GP_Notifications::optin_message_for_each_discussion( $this->original->id, $locale_slug );
 	}
 
+	/**
+	 * Adds a comment by the user to the discussion of an original.
+	 *
+	 * @param WP_User     $user     The comment author.
+	 * @param GP_Original $original The original to discuss.
+	 *
+	 * @return int|false The comment id.
+	 */
+	private function comment_on_discussion( $user, $original ) {
+		wp_set_current_user( $user->ID );
+
+		return wp_insert_comment(
+			array(
+				'comment_post_ID'      => Helper_Translation_Discussion::get_or_create_shadow_post_id( $original->id ),
+				'comment_content'      => 'A discussion comment',
+				'comment_author_email' => $user->user_email,
+				'user_id'              => $user->ID,
+			)
+		);
+	}
+
 	public function test_optin_message_passes_the_locale_to_the_filter() {
 		$received = null;
 		add_filter(
@@ -241,6 +262,25 @@ class GP_Test_WPorg_Notifications extends GP_UnitTestCase {
 
 		$this->assertStringContainsString( 'because you are a PTE', $message );
 		$this->assertStringNotContainsString( 'because you are a GTE', $message );
+	}
+
+	public function test_commenter_message_shows_on_a_discussion_the_user_took_part_in() {
+		$this->require_multisite();
+		$user = $this->create_opted_in_user();
+		$this->comment_on_discussion( $user, $this->original );
+
+		$this->assertStringContainsString( 'where you have taken part', $this->optin_message( $user, 'nl' ) );
+	}
+
+	public function test_commenter_message_does_not_show_for_a_comment_on_another_discussion() {
+		$this->require_multisite();
+		$user = $this->create_opted_in_user();
+		$this->comment_on_discussion( $user, $this->factory->original->create( array( 'project_id' => $this->original->project_id ) ) );
+
+		$message = $this->optin_message( $user, 'nl' );
+
+		$this->assertStringNotContainsString( 'where you have taken part', $message );
+		$this->assertStringContainsString( 'You will not receive notifications for this discussion.', $message );
 	}
 
 	public function test_validator_details_name_each_role() {
