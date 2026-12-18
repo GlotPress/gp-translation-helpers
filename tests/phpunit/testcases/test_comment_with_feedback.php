@@ -169,7 +169,8 @@ class Ajax_Request_Test extends WP_Ajax_UnitTestCase {
 		$pre_wp_mail = new MockAction();
 		add_filter( 'pre_wp_mail', array( $pre_wp_mail, 'filter' ), 10, 2 );
 
-		$gp_test_notifications = new GP_Test_Notifications();
+		// The WordPress test case reads the annotations of its named method in setUp().
+		$gp_test_notifications = new GP_Test_Notifications( 'setUp' );
 		$gp_test_notifications->setUp();
 
 		$translation = $gp_test_notifications->translation;
