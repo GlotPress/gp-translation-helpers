@@ -228,7 +228,7 @@
 						$( this ).closest( 'ul' ).after( glossaryList );
 					} else {
 						$( '#glossary-item-list' ).remove();
-						$( this ).closest( '.feedback-reason-list' ).siblings( '.feedback-comment' ).find( 'textarea' ).val( '' );
+						updateGlossaryMessage( $( this ).closest( '.feedback-reason-list' ).siblings( '.feedback-comment' ).find( 'textarea' ), '' );
 					}
 				},
 			);
@@ -238,7 +238,7 @@
 				'input.glossary-word-item', function( ) {
 					const textArea = $( this ).closest( 'ul' ).next().find( 'textarea' );
 					if ( $( this ).closest( 'ul' ).find( 'input:checked' ).length === 0 ) {
-						textArea.val( '' );
+						updateGlossaryMessage( textArea, '' );
 						return;
 					}
 					// eslint-disable-next-line vars-on-top
@@ -246,8 +246,31 @@
 						return word.defaultValue;
 					} ).join( ', ' );
 
-					textArea.val( message );
+					updateGlossaryMessage( textArea, message );
 				} );
+
+			/**
+			 * Updates the message about the glossary terms in the comment, without changing the text the user has entered.
+			 *
+			 * @param {Object} textArea The textarea with the comment.
+			 * @param {string} message  The new message, or an empty string to remove the current one.
+			 */
+			function updateGlossaryMessage( textArea, message ) {
+				// Not .val(), GlotPress makes it return \r\n line breaks.
+				const comment = textArea.prop( 'value' );
+				let current = textArea.data( 'glossary-message' ) || '';
+				if ( ! comment.includes( current ) ) {
+					current = '';
+				}
+
+				// The message is added at the end, so an earlier match is text the user has entered.
+				const position = comment.lastIndexOf( current );
+				const before = comment.slice( 0, position );
+				const updated = message && /[^\n]$/.test( before ) ? '\n' + message : message;
+
+				textArea.val( before + updated + comment.slice( position + current.length ) );
+				textArea.data( 'glossary-message', updated );
+			}
 		},
 	);
 
@@ -325,7 +348,7 @@
 				} else {
 					$gp.editor.set_status( button, status );
 					div.find( 'input[name="feedback_reason"]' ).prop( 'checked', false );
-					div.find( 'textarea[name="feedback_comment"]' ).val( '' );
+					div.find( 'textarea[name="feedback_comment"]' ).val( '' ).removeData( 'glossary-message' );
 				}
 			},
 		).fail(
