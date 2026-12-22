@@ -65,6 +65,9 @@
 							return;
 						}
 
+						// The selected translations can be other ones than the last time the modal was open.
+						$( 'input[name="modal_feedback_reason"][value="glossary"]' ).change();
+
 						// eslint-disable-next-line no-undef
 						tb_show( 'Reject with Feedback', '#TB_inline?inlineId=reject-feedback-form' );
 					}
@@ -207,12 +210,21 @@
 				},
 			);
 
-			$( 'input[name="feedback_reason"][value="glossary"]' ).change(
+			$( 'input[name="feedback_reason"][value="glossary"], input[name="modal_feedback_reason"][value="glossary"]' ).change(
 				function() {
-					const glossaryWords = $( this ).closest( 'tr' ).find( '.original .glossary-word' ).get().map( function( word ) {
-						return word.innerText;
+					const form = $( this ).closest( 'form' );
+					const rows = 'feedback_reason' === this.name ? $( this ).closest( 'tr' ) : $( 'tr.preview' ).filter( function() {
+						return rowIds.includes( $( this ).attr( 'row' ) );
 					} );
-					if ( $( this ).is( ':checked' ) && glossaryWords.length ) {
+					const glossaryWords = new Map();
+					rows.find( '.original .glossary-word' ).each( function() {
+						glossaryWords.set( this.innerText.toLowerCase(), this.innerText );
+					} );
+
+					form.find( '#glossary-item-list' ).remove();
+					updateGlossaryMessage( form.find( 'textarea' ), '' );
+
+					if ( $( this ).is( ':checked' ) && glossaryWords.size ) {
 						// eslint-disable-next-line vars-on-top
 						const glossaryList = document.createElement( 'ul' );
 						glossaryList.innerHTML = '<h6>Glossary Words</h6>';
@@ -221,14 +233,11 @@
 							function( item ) {
 								const li = document.createElement( 'li' );
 								const checkbox = $( '<input />', { type: 'checkbox', class: 'glossary-word-item', value: item } );
-								$( '<label></label>' ).html( checkbox ).append( item ).appendTo( li );
+								$( '<label></label>' ).html( checkbox ).append( document.createTextNode( item ) ).appendTo( li );
 								glossaryList.appendChild( li );
 							},
 						);
-						$( this ).closest( 'ul' ).after( glossaryList );
-					} else {
-						$( '#glossary-item-list' ).remove();
-						updateGlossaryMessage( $( this ).closest( '.feedback-reason-list' ).siblings( '.feedback-comment' ).find( 'textarea' ), '' );
+						form.find( '.feedback-comment, .modal-comment' ).before( glossaryList );
 					}
 				},
 			);

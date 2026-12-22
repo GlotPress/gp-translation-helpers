@@ -322,6 +322,14 @@ ul#glossary-item-list li label {
 #glossary-item-list li label input[type="checkbox"].glossary-word-item {
 	margin-right: 5px;
 }
+#TB_window #glossary-item-list {
+	max-height: 80px;
+	overflow-y: auto;
+}
+#TB_window #glossary-item-list li {
+	display: inline-block;
+	margin-right: 10px;
+}
 td.gtes-involved a{
 	text-decoration: none;
 }
