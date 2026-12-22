@@ -65,6 +65,9 @@
 							return;
 						}
 
+						// The selected translations can be other ones than the last time the modal was open.
+						$( 'input[name="modal_feedback_reason"][value="glossary"]' ).change();
+
 						// eslint-disable-next-line no-undef
 						tb_show( 'Reject with Feedback', '#TB_inline?inlineId=reject-feedback-form' );
 					}
@@ -207,12 +210,21 @@
 				},
 			);
 
-			$( 'input[name="feedback_reason"][value="glossary"]' ).change(
+			$( 'input[name="feedback_reason"][value="glossary"], input[name="modal_feedback_reason"][value="glossary"]' ).change(
 				function() {
-					const glossaryWords = $( this ).closest( 'tr' ).find( '.original .glossary-word' ).get().map( function( word ) {
-						return word.innerText;
+					const form = $( this ).closest( 'form' );
+					const rows = 'feedback_reason' === this.name ? $( this ).closest( 'tr' ) : $( 'tr.preview' ).filter( function() {
+						return rowIds.includes( $( this ).attr( 'row' ) );
 					} );
-					if ( $( this ).is( ':checked' ) && glossaryWords.length ) {
+					const glossaryWords = new Map();
+					rows.find( '.original .glossary-word' ).each( function() {
+						glossaryWords.set( this.innerText.toLowerCase(), this.innerText );
+					} );
+
+					form.find( '#glossary-item-list' ).remove();
+					updateGlossaryMessage( form.find( 'textarea' ), '' );
+
+					if ( $( this ).is( ':checked' ) && glossaryWords.size ) {
 						// eslint-disable-next-line vars-on-top
 						const glossaryList = document.createElement( 'ul' );
 						glossaryList.innerHTML = '<h6>Glossary Words</h6>';
@@ -221,14 +233,11 @@
 							function( item ) {
 								const li = document.createElement( 'li' );
 								const checkbox = $( '<input />', { type: 'checkbox', class: 'glossary-word-item', value: item } );
-								$( '<label></label>' ).html( checkbox ).append( item ).appendTo( li );
+								$( '<label></label>' ).html( checkbox ).append( document.createTextNode( item ) ).appendTo( li );
 								glossaryList.appendChild( li );
 							},
 						);
-						$( this ).closest( 'ul' ).after( glossaryList );
-					} else {
-						$( '#glossary-item-list' ).remove();
-						$( this ).closest( '.feedback-reason-list' ).siblings( '.feedback-comment' ).find( 'textarea' ).val( '' );
+						form.find( '.feedback-comment, .modal-comment' ).before( glossaryList );
 					}
 				},
 			);
@@ -238,7 +247,7 @@
 				'input.glossary-word-item', function( ) {
 					const textArea = $( this ).closest( 'ul' ).next().find( 'textarea' );
 					if ( $( this ).closest( 'ul' ).find( 'input:checked' ).length === 0 ) {
-						textArea.val( '' );
+						updateGlossaryMessage( textArea, '' );
 						return;
 					}
 					// eslint-disable-next-line vars-on-top
@@ -246,8 +255,31 @@
 						return word.defaultValue;
 					} ).join( ', ' );
 
-					textArea.val( message );
+					updateGlossaryMessage( textArea, message );
 				} );
+
+			/**
+			 * Updates the message about the glossary terms in the comment, without changing the text the user has entered.
+			 *
+			 * @param {Object} textArea The textarea with the comment.
+			 * @param {string} message  The new message, or an empty string to remove the current one.
+			 */
+			function updateGlossaryMessage( textArea, message ) {
+				// Not .val(), GlotPress makes it return \r\n line breaks.
+				const comment = textArea.prop( 'value' );
+				let current = textArea.data( 'glossary-message' ) || '';
+				if ( ! comment.includes( current ) ) {
+					current = '';
+				}
+
+				// The message is added at the end, so an earlier match is text the user has entered.
+				const position = comment.lastIndexOf( current );
+				const before = comment.slice( 0, position );
+				const updated = message && /[^\n]$/.test( before ) ? '\n' + message : message;
+
+				textArea.val( before + updated + comment.slice( position + current.length ) );
+				textArea.data( 'glossary-message', updated );
+			}
 		},
 	);
 
@@ -325,7 +357,7 @@
 				} else {
 					$gp.editor.set_status( button, status );
 					div.find( 'input[name="feedback_reason"]' ).prop( 'checked', false );
-					div.find( 'textarea[name="feedback_comment"]' ).val( '' );
+					div.find( 'textarea[name="feedback_comment"]' ).val( '' ).removeData( 'glossary-message' );
 				}
 			},
 		).fail(
