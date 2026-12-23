@@ -608,7 +608,11 @@ jQuery( function( $ ) {
 
 		currentRow.find( '.openai-review .suggestions__loading-indicator' ).hide();
 		currentRow.find( '.openai-review .auto-review-result' ).html( '<h4>Review by ChatGPT' ).append( '<span style="white-space: pre-line">' );
-		invokeChatGPT( messages, currentRow.find( '.openai-review .auto-review-result span' ) ).then( ( reviewed ) => {
+		const response_span = currentRow.find( '.openai-review .auto-review-result span' );
+		invokeChatGPT( messages, response_span ).catch( () => {
+			response_span.text( 'The request to OpenAI failed.' );
+			return false;
+		} ).then( ( reviewed ) => {
 			const ids = currentRow[ 0 ].id.split( /-/ );
 			const permalink = new URL( window.location.href );
 			permalink.searchParams = new URLSearchParams( { 'filters[status]': 'either', 'filters[original_id]': ids[ 1 ], 'filters[translation_id]': ids[ 2 ] } );
