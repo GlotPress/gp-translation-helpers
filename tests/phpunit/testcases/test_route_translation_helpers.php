@@ -313,6 +313,48 @@ class GP_Test_Route_Translation_Helpers extends GP_UnitTestCase_Route {
 		$this->assertSame( 2, substr_count( $output, 'First feedback' ) );
 	}
 
+	function test_discussions_dashboard_lists_a_bulk_thread_linked_by_comment_id() {
+		$author           = $this->set_admin_user_as_current();
+		$set              = $this->factory->translation_set->create_with_project_and_locale();
+		$first            = $this->create_original( $set, 0, 'First string' );
+		$second           = $this->create_original( $set, 0, 'Second string' );
+		$first_comment_id = $this->create_discussion( $first, $set->locale, $author, 'First feedback' );
+		$link_comment_id  = $this->create_discussion( $second, $set->locale, $author, 'Part of a discussion' );
+		add_comment_meta( $link_comment_id, 'linked_comment_id', $first_comment_id );
+
+		$output = $this->dashboard_output( $set->locale );
+
+		$this->assertStringContainsString( 'Thread with 1 comment', $output );
+		$this->assertStringContainsString( '<li class="bulk-comment-item"><a href="' . esc_url( get_comment_link( $first_comment_id ) ) . '">Second string</a></li>', $output );
+		$this->assertSame( 2, substr_count( $output, 'First feedback' ) );
+		$this->assertStringNotContainsString( 'Part of a discussion', $output );
+	}
+
+	function test_original_permalink_shows_a_link_to_the_bulk_discussion() {
+		$author           = $this->set_admin_user_as_current();
+		$set              = $this->factory->translation_set->create_with_project_and_locale();
+		$first            = $this->create_original( $set, 0, 'First string' );
+		$second           = $this->create_original( $set, 0, 'Second string' );
+		$first_comment_id = $this->create_discussion( $first, $set->locale, $author, 'First feedback' );
+		$link_comment_id  = $this->create_discussion( $second, $set->locale, $author, 'Part of a discussion' );
+		add_comment_meta( $link_comment_id, 'linked_comment_id', $first_comment_id );
+
+		ob_start();
+		gth_discussion_callback(
+			get_comment( $link_comment_id ),
+			array(
+				'locale_slug'    => $set->locale,
+				'translation_id' => null,
+				'max_depth'      => 5,
+			),
+			1
+		);
+		$output = ob_get_clean();
+
+		$this->assertStringContainsString( '/' . $first->id . '/' . $set->locale . '/default#comment-' . $first_comment_id, $output );
+		$this->assertStringNotContainsString( 'Part of a discussion', $output );
+	}
+
 	/**
 	 * With paged comments the link ends in the comment page rather than in the original id.
 	 */

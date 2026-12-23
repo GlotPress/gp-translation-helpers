@@ -265,7 +265,45 @@ class Ajax_Request_Test extends WP_Ajax_UnitTestCase {
 		$this->assertCount( 1, $first_comments );
 		$this->assertCount( 1, $second_comments );
 		$this->assertSame( 'Feedback comment', $first_comments[0]->comment_content );
-		$this->assertSame( get_comment_link( $first_comments[0] ), $second_comments[0]->comment_content );
+		$this->assertSame( get_comment_link( $first_comments[0] ), Helper_Translation_Discussion::get_linked_comment_url( $second_comments[0] ) );
+		$this->assertSame( '', Helper_Translation_Discussion::get_linked_comment_url( $first_comments[0] ) );
+	}
+
+	function test_bulk_feedback_names_the_project_in_no_comment() {
+		$set = $this->create_set( 'de' );
+		wp_set_current_user( $this->create_validator( $set ) );
+		$first        = $this->create_original( $set, 0, 'First string' );
+		$second       = $this->create_original( $set, 0, 'Second string' );
+		$first_trans  = $this->create_translation( $set, $first );
+		$second_trans = $this->create_translation( $set, $second );
+		$project      = GP::$project->get( $set->project_id );
+
+		$inserted = array();
+		add_action(
+			'wp_insert_comment',
+			function ( $comment_id, $comment ) use ( &$inserted ) {
+				$inserted[] = $comment->comment_content;
+			},
+			10,
+			2
+		);
+		$this->post_feedback( 'de', array( $first->id, $second->id ), array( $first_trans->id, $second_trans->id ) );
+
+		$this->assertCount( 2, $inserted );
+		$this->assertStringNotContainsString( $project->path, implode( ' ', $inserted ) );
+	}
+
+	function test_a_comment_with_a_url_as_its_content_still_links_to_the_discussion() {
+		$set     = $this->create_set( 'de' );
+		$first   = $this->create_original( $set, 0, 'First string' );
+		$second  = $this->create_original( $set, 0, 'Second string' );
+		$user_id = $this->gp->user->create();
+		wp_set_current_user( $user_id );
+		$this->create_discussion( $first, $user_id );
+		$url = get_comment_link( $this->comments_on( $first )[0] );
+		$this->create_discussion( $second, $user_id, $url );
+
+		$this->assertSame( $url, Helper_Translation_Discussion::get_linked_comment_url( $this->comments_on( $second )[0] ) );
 	}
 
 	function test_feedback_is_rejected_for_a_user_who_cannot_approve_the_translation() {
