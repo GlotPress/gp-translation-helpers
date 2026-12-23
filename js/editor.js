@@ -616,7 +616,7 @@ jQuery( function( $ ) {
 			if ( ! reviewed ) {
 				return;
 			}
-			githubIssueUrl = generateGithubIssueURL( original_str.text(), currentRow.find( '.foreign-text:first' ).val(), permalink.toString(), $( '.auto-review-result span' ).text() );
+			githubIssueUrl = generateGithubIssueURL( original_str.text(), currentRow.find( '.foreign-text:first' ).val(), permalink.toString(), currentRow.find( '.openai-review .auto-review-result span' ).text() );
 			currentRow.find( '.openai-review .auto-review-result' ).append( ' <a href="' + githubIssueUrl + '">Give Feedback</a>' );
 		} );
 	}
