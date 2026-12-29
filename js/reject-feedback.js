@@ -66,7 +66,7 @@
 						}
 
 						// eslint-disable-next-line no-undef
-						tb_show( 'Reject with Feedback', '#TB_inline?inlineId=reject-feedback-form' );
+						tb_show( getModalTitle(), '#TB_inline?inlineId=reject-feedback-form' );
 					}
 				},
 			);
@@ -174,11 +174,22 @@
 			);
 
 			/**
+			 * Get the title of the reject modal, which is the text of its visible button.
+			 *
+			 * @return {string} The title.
+			 */
+			function getModalTitle() {
+				const rejectButton = $( '#modal-reject-btn' );
+				const button = rejectButton.css( 'display' ) === 'none' ? $( '#modal-requestchanges-btn' ) : rejectButton;
+				return button.text();
+			}
+
+			/**
 			 * Hide and show one of each two buttons in the reject modal: "Reject" and "Request changes".
 			 *
 			 * In the modal, if the user has checked some reason or has entered some text in the textarea,
 			 * this function hides the "Reject" button and shows the "Request changes" one.
-			 * Otherwise, does the opposite.
+			 * Otherwise, does the opposite. The title of the modal follows the visible button.
 			 *
 			 * @param {Object}         thisObj The object that dispatches this call.
 			 * @param {document#event} event   The event.
@@ -198,6 +209,7 @@
 					rejectButton.show();
 					changesRequestedtButton.hide();
 				}
+				$( '#TB_ajaxWindowTitle' ).text( getModalTitle() );
 				event.stopImmediatePropagation();
 			}
 
