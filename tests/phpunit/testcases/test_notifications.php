@@ -368,4 +368,98 @@ class GP_Test_Notifications extends GP_UnitTestCase {
 
 	}
 
+	/**
+	 * Test that the email links to the discussion page of the translation set the comment is about.
+	 */
+	public function test_email_links_to_the_discussion_of_the_translation_set() {
+		$set         = $this->factory->translation_set->create(
+			array(
+				'project_id' => $this->set->project_id,
+				'locale'     => $this->set->locale,
+				'slug'       => 'formal',
+			)
+		);
+		$translation = $this->factory->translation->create(
+			array(
+				'original_id'        => $this->translation->original_id,
+				'translation_set_id' => $set->id,
+			)
+		);
+		$comment_id  = $this->create_comment( $this->user1_id, $this->post_id, 'Testing a comment.', 0, array() );
+		update_comment_meta( $comment_id, 'translation_id', $translation->id );
+
+		$url = $this->get_discussion_url_without_locale() . "/{$set->locale}/formal";
+
+		$this->assertEmailLinksTo( $url, $comment_id );
+	}
+
+	/**
+	 * Test that the email links to the default set of the locale if the comment is not about a translation.
+	 */
+	public function test_email_links_to_the_default_set_without_a_translation() {
+		$comment_id = $this->create_comment( $this->user1_id, $this->post_id, 'Testing a comment.', 0, array() );
+		update_comment_meta( $comment_id, 'translation_id', 0 );
+
+		$url = $this->get_discussion_url_without_locale() . "/{$this->set->locale}/default";
+
+		$this->assertEmailLinksTo( $url, $comment_id );
+	}
+
+	/**
+	 * Test that the email links to the default set of the comment's locale if the translation is in another locale.
+	 */
+	public function test_email_links_to_the_default_set_for_a_translation_in_another_locale() {
+		$other_locale = $this->factory->locale->create();
+		$set          = $this->factory->translation_set->create(
+			array(
+				'project_id' => $this->set->project_id,
+				'locale'     => $other_locale->slug,
+				'slug'       => 'formal',
+			)
+		);
+		$translation  = $this->factory->translation->create(
+			array(
+				'original_id'        => $this->translation->original_id,
+				'translation_set_id' => $set->id,
+			)
+		);
+		$comment_id   = $this->create_comment( $this->user1_id, $this->post_id, 'Testing a comment.', 0, array() );
+		update_comment_meta( $comment_id, 'translation_id', $translation->id );
+
+		$url = $this->get_discussion_url_without_locale() . "/{$this->set->locale}/default";
+
+		$this->assertEmailLinksTo( $url, $comment_id );
+	}
+
+	/**
+	 * Test that the email links to the discussion page without a locale if the comment has none.
+	 */
+	public function test_email_links_to_the_discussion_without_a_locale() {
+		$comment_id = $this->create_comment( $this->user1_id, $this->post_id, 'Testing a comment.', 0, array() );
+		update_comment_meta( $comment_id, 'locale', '' );
+
+		$this->assertEmailLinksTo( $this->get_discussion_url_without_locale(), $comment_id );
+	}
+
+	/**
+	 * Gets the URL of the discussion page without a locale.
+	 *
+	 * @return string The URL.
+	 */
+	private function get_discussion_url_without_locale() {
+		return GP_Route_Translation_Helpers::get_permalink( $this->set->project->path, $this->translation->original_id );
+	}
+
+	/**
+	 * Asserts that the email about a comment links to a discussion URL and to the comment in it.
+	 *
+	 * @param string $url        The expected discussion URL.
+	 * @param int    $comment_id The comment ID.
+	 */
+	private function assertEmailLinksTo( $url, $comment_id ) {
+		$body = GP_Notifications::get_email_body( get_comment( $comment_id ), get_comment_meta( $comment_id ) );
+
+		$this->assertStringContainsString( '<a href="' . $url . '#comment-' . $comment_id . '">', $body );
+		$this->assertStringContainsString( '<a href="' . $url . '">' . $url . '</a>', $body );
+	}
 }

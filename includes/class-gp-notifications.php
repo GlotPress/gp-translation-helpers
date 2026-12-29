@@ -357,6 +357,26 @@ class GP_Notifications {
 	}
 
 	/**
+	 * Gets the slug of the translation set a comment is about.
+	 *
+	 * @since 0.0.2
+	 *
+	 * @param array $comment_meta The meta values for the comment.
+	 *
+	 * @return string The slug, or "default" if the comment is not about a translation in its own locale.
+	 */
+	public static function get_translation_set_slug( array $comment_meta ): string {
+		$translation     = GP::$translation->get( $comment_meta['translation_id'][0] ?? 0 );
+		$translation_set = $translation ? GP::$translation_set->get( $translation->translation_set_id ) : false;
+
+		if ( ! $translation_set || ( $comment_meta['locale'][0] ?? '' ) !== $translation_set->locale ) {
+			return 'default';
+		}
+
+		return $translation_set->slug;
+	}
+
+	/**
 	 * Creates the email body message.
 	 *
 	 * @since 0.0.2
@@ -370,7 +390,9 @@ class GP_Notifications {
 		$post            = get_post( $comment->comment_post_ID );
 		$project         = self::get_project_from_post( $post );
 		$original        = self::get_original( $comment );
-		$url             = GP_Route_Translation_Helpers::get_permalink( $project->path, $original->id );
+		$locale_slug     = $comment_meta['locale'][0] ?? null;
+		$set_slug        = self::get_translation_set_slug( $comment_meta );
+		$url             = GP_Route_Translation_Helpers::get_permalink( $project->path, $original->id, $set_slug, $locale_slug );
 		$link_to_comment = $url . '#comment-' . $comment->comment_ID;
 		$output          = '';
 		/**
@@ -453,7 +475,7 @@ class GP_Notifications {
 		) . '<br/>';
 		foreach ( self::$related_comments as $related_comment ) {
 			$original = self::get_original( $related_comment );
-			$url      = GP_Route_Translation_Helpers::get_permalink( $project->path, $original->id );
+			$url      = GP_Route_Translation_Helpers::get_permalink( $project->path, $original->id, $set_slug, $locale_slug );
 			$output  .= '&nbsp;&nbsp;&nbsp; - ' . wp_kses(
 				/* translators: The discussion URL where the user can find the comment. */
 				sprintf( __( '<a href="%1$s">%1$s</a>', 'glotpress' ), $url ),

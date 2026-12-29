@@ -268,6 +268,24 @@ class Ajax_Request_Test extends WP_Ajax_UnitTestCase {
 		$this->assertSame( get_comment_link( $first_comments[0] ), $second_comments[0]->comment_content );
 	}
 
+	function test_bulk_feedback_email_links_to_the_locale_of_each_original() {
+		$set = $this->create_set( 'de' );
+		wp_set_current_user( $this->create_validator( $set ) );
+		$first        = $this->create_original( $set, 0, 'First string' );
+		$second       = $this->create_original( $set, 0, 'Second string' );
+		$first_trans  = $this->create_translation( $set, $first );
+		$second_trans = $this->create_translation( $set, $second );
+
+		$this->post_feedback( 'de', array( $first->id, $second->id ), array( $first_trans->id, $second_trans->id ) );
+
+		$comment = $this->comments_on( $first )[0];
+		$body    = GP_Notifications::get_email_body( $comment, get_comment_meta( $comment->comment_ID ) );
+		foreach ( array( $first, $second ) as $original ) {
+			$url = GP_Route_Translation_Helpers::get_permalink( GP::$project->get( $set->project_id )->path, $original->id, $set->slug, 'de' );
+			$this->assertStringContainsString( '<a href="' . $url . '">' . $url . '</a>', $body );
+		}
+	}
+
 	function test_feedback_is_rejected_for_a_user_who_cannot_approve_the_translation() {
 		wp_set_current_user( $this->gp->user->create() );
 		$set         = $this->create_set( 'de' );
