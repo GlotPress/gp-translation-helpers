@@ -430,8 +430,9 @@ class WPorg_GlotPress_Notifications {
 	public static function get_email_body( WP_Comment $comment, ?array $comment_meta ): ?string {
 		$original        = self::get_original( $comment->comment_post_ID );
 		$project         = GP::$project->get( $original->project_id );
+		$locale_slug     = $comment_meta['locale'][0] ?? null;
 		$set_slug        = GP_Notifications::get_translation_set_slug( $comment_meta );
-		$url             = GP_Route_Translation_Helpers::get_permalink( $project->path, $original->id, $set_slug, $comment_meta['locale'][0] ?? null );
+		$url             = GP_Route_Translation_Helpers::get_permalink( $project->path, $original->id, $set_slug, $locale_slug );
 		$link_to_comment = $url . '#comment-' . $comment->comment_ID;
 		$output          = esc_html__( 'Hi:' );
 		$output         .= '<br><br>';
@@ -470,8 +471,17 @@ class WPorg_GlotPress_Notifications {
 			);
 			$output         .= '- <strong>' . esc_html__( 'Reason(s): ' ) . '</strong>' . esc_html( implode( ', ', $reasons ) ) . '<br>';
 		}
-		$output .= '- <strong>' . esc_html__( 'Comment: ' ) . '</strong>' . esc_html( $comment->comment_content ) . '</pre>';
-		$output .= '<br><br>';
+		$output .= '- <strong>' . esc_html__( 'Comment: ' ) . '</strong>' . esc_html( $comment->comment_content ) . '<br>';
+		$related_originals = GP_Notifications::get_related_originals( $original );
+		if ( $related_originals ) {
+			/* translators: %s: Number of strings. */
+			$output .= '- <strong>' . esc_html( sprintf( _n( 'This comment is also about %s other string:', 'This comment is also about %s other strings:', count( $related_originals ) ), number_format_i18n( count( $related_originals ) ) ) ) . '</strong><br>';
+			foreach ( $related_originals as $related_original ) {
+				$related_url = GP_Route_Translation_Helpers::get_permalink( $project->path, $related_original->id, $set_slug, $locale_slug );
+				$output     .= '&nbsp;&nbsp;&nbsp; - <a href="' . $related_url . '">' . esc_html( $related_original->singular ) . '</a><br>';
+			}
+		}
+		$output .= '<br>';
 		$output .= esc_html__( 'Have a nice day' );
 		$output .= '<br><br>';
 		$output .= esc_html__( 'This is an automated message. Please, do not reply directly to this email.' );

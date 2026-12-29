@@ -571,6 +571,28 @@ class GP_Notifications {
 	}
 
 	/**
+	 * Gets the other originals a comment is about, after a bulk rejection.
+	 *
+	 * @since 0.0.2
+	 *
+	 * @param GP_Original $original The original that has the comment.
+	 *
+	 * @return GP_Original[] The other originals.
+	 */
+	public static function get_related_originals( GP_Original $original ): array {
+		if ( ! self::$related_comments ) {
+			return array();
+		}
+
+		$post_ids     = wp_list_pluck( self::$related_comments, 'comment_post_ID' );
+		$original_ids = wp_get_object_terms( $post_ids, Helper_Translation_Discussion::LINK_TAXONOMY, array( 'fields' => 'slugs' ) );
+		// The same original is here again if several of its translations were rejected.
+		$original_ids = array_diff( $original_ids, array( $original->id ) );
+
+		return $original_ids ? GP::$original->find_many( array( 'id' => $original_ids ), 'id ASC' ) : array();
+	}
+
+	/**
 	 * Gets the project that the translated string belongs to.
 	 *
 	 * @since 0.0.2
