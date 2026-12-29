@@ -3,8 +3,8 @@
 	$( document ).ready(
 		function() {
 			let rowIds = [];
-			const translationIds = [];
-			const originalIds = [];
+			let translationIds = [];
+			let originalIds = [];
 			const bulkTranslationStatus = [];
 			const translationStatuses = {};
 			let statusIndex = 0;
@@ -43,6 +43,8 @@
 						},
 					).get();
 
+					translationIds = [];
+					originalIds = [];
 					rowIds.forEach(
 						function( rowId ) {
 							const originalId = $gp.editor.original_id_from_row_id( rowId );
