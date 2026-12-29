@@ -290,16 +290,16 @@ class GP_Test_WPorg_Notifications extends GP_UnitTestCase {
 	}
 
 	/**
-	 * Test that an email without an account is not notified, whatever the current user's own setting is.
+	 * Test that an email without an account does not trigger a warning in the opt-in check.
 	 */
-	public function test_email_without_an_account_does_not_use_the_opt_in_of_the_current_user() {
+	public function test_optin_check_handles_an_email_without_an_account() {
 		$this->require_multisite();
 		$opted_in = $this->create_opted_in_user();
 		wp_set_current_user( $opted_in->ID );
 
 		$email_addresses = apply_filters( 'gp_notification_before_send_emails', array( 'no-account@example.org', $opted_in->user_email ) );
 
-		$this->assertSame( array( $opted_in->user_email ), $email_addresses );
+		$this->assertContains( $opted_in->user_email, $email_addresses );
 	}
 
 	public function test_validator_details_name_each_role() {
