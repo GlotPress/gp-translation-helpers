@@ -601,7 +601,11 @@ class WPorg_GlotPress_Notifications {
 		if ( empty( $email_address ) || ! is_email( $email_address ) ) {
 			return false;
 		}
-		$user            = get_user_by( 'email', $email_address );
+		$user = get_user_by( 'email', $email_address );
+		if ( ! $user ) {
+			// Without an account there is no opt-in, and get_user_option() would read the current user's.
+			return true;
+		}
 		$gp_default_sort = get_user_option( 'gp_default_sort', $user->ID );
 		if ( 'on' != gp_array_get( $gp_default_sort, 'notifications_optin', 'off' ) ) {
 			return true;

@@ -529,7 +529,10 @@ class GP_Notifications {
 	 */
 	public static function remove_optout_discussion_email_addresses( int $original_id, array $email_addresses ): array {
 		foreach ( $email_addresses as $email_address ) {
-			$user            = get_user_by( 'email', $email_address );
+			$user = get_user_by( 'email', $email_address );
+			if ( ! $user ) {
+				continue;
+			}
 			$is_user_opt_out = ! empty(
 				get_users(
 					array(
