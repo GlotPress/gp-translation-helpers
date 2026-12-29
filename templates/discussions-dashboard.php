@@ -99,6 +99,8 @@ $args = array(
 	'reverse_children' => false,
 );
 
+$validators_heading = apply_filters( 'gp_involved_table_heading', __( 'Validators Involved' ) );
+
 ?>
 
 <div class="filter-toolbar">
@@ -109,7 +111,7 @@ $args = array(
 <?php if ( ! $comments_by_post_id ) : ?>
 	<p><?php echo $all_comments_post_ids ? 'There are no discussions on this page' : 'There are no discussions in this locale'; ?></p>
 <?php else : ?>
-<table id="translations" class="translations clear">
+<table id="translations" class="translations discussions-table clear">
 	<thead class="discussions-table-head">
 	<tr>
 		<th>Original string</th>
@@ -117,7 +119,7 @@ $args = array(
 		<th>Project</th>
 		<th>Author</th>
 		<th>Submitted on</th>
-		<th><?php echo esc_html( apply_filters( 'gp_involved_table_heading', __( 'Validators Involved' ) ) ); ?></th>
+		<th><?php echo esc_html( $validators_heading ); ?></th>
 	</tr>
 	</thead>
 	<tbody>
@@ -164,7 +166,7 @@ $args = array(
 
 			?>
 			<tr>
-				<td>
+				<td data-colname="Original string">
 				<a href="<?php echo esc_url( $original_permalink ); ?>">
 					<?php echo esc_html( $original->singular ); ?>
 				</a>
@@ -197,7 +199,7 @@ $args = array(
 						}
 						?>
 				</td>
-				<td>
+				<td data-colname="Comment">
 					<?php
 					if ( ! $first_comment->comment_content ) :
 						?>
@@ -224,10 +226,10 @@ $args = array(
 						<?php endif; ?>
 					<?php endif; ?>
 				</td>
-				<td><?php echo wp_kses( $project_link, array( 'a' => array( 'href' => true ) ) ); ?></td>
-				<td><?php echo get_comment_author_link( $first_comment ); ?></td>
-				<td><?php echo esc_html( $first_comment->comment_date ); ?></td>
-				<td class="gtes-involved">
+				<td data-colname="Project"><?php echo wp_kses( $project_link, array( 'a' => array( 'href' => true ) ) ); ?></td>
+				<td data-colname="Author"><?php echo get_comment_author_link( $first_comment ); ?></td>
+				<td data-colname="Submitted on"><?php echo esc_html( $first_comment->comment_date ); ?></td>
+				<td class="gtes-involved" data-colname="<?php echo esc_attr( $validators_heading ); ?>">
 					<?php
 						echo wp_kses(
 							implode( ', ', $validator_involved_names ),
