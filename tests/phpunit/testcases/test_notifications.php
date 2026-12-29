@@ -124,6 +124,21 @@ class GP_Test_Notifications extends GP_UnitTestCase {
 	}
 
 	/**
+	 * Test that the discussion opt-out only removes the users who opted out, and keeps an email without an account.
+	 */
+	public function test_discussion_optout_handles_an_email_without_an_account() {
+		$original_id = $this->translation->original_id;
+		add_user_meta( $this->user2_id, 'gp_opt_out', $original_id );
+
+		$email_addresses = GP_Notifications::remove_optout_discussion_email_addresses(
+			$original_id,
+			array( 'no-account@example.org', get_userdata( $this->user2_id )->user_email )
+		);
+
+		$this->assertSame( array( 'no-account@example.org' ), $email_addresses );
+	}
+
+	/**
 	 * Test that users who participate in a comment thread gets notification for new replies
 	 */
 	function test_reply_notification() {

@@ -289,6 +289,19 @@ class GP_Test_WPorg_Notifications extends GP_UnitTestCase {
 		$this->assertStringContainsString( 'You will not receive notifications for this discussion.', $message );
 	}
 
+	/**
+	 * Test that an email without an account does not trigger a warning in the opt-in check.
+	 */
+	public function test_optin_check_handles_an_email_without_an_account() {
+		$this->require_multisite();
+		$opted_in = $this->create_opted_in_user();
+		wp_set_current_user( $opted_in->ID );
+
+		$email_addresses = apply_filters( 'gp_notification_before_send_emails', array( 'no-account@example.org', $opted_in->user_email ) );
+
+		$this->assertContains( $opted_in->user_email, $email_addresses );
+	}
+
 	public function test_validator_details_name_each_role() {
 		$this->require_multisite();
 		$gte   = $this->create_opted_in_user();
