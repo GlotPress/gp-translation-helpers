@@ -490,7 +490,9 @@ class GP_Translation_Helpers {
 				return in_array( $reason, $all_comment_reasons );
 			}
 		);
-		$comment             = sanitize_text_field( $_POST['data']['comment'] );
+		// Not sanitize_text_field(), which removes percent-encoded characters and breaks links.
+		$comment = $_POST['data']['comment'] ?? '';
+		$comment = is_string( $comment ) ? trim( wp_filter_nohtml_kses( $comment ) ) : '';
 
 		if ( ! $locale_slug ) {
 			wp_send_json_error( 'Oops! Locale slug missing' );
