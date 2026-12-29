@@ -105,6 +105,38 @@ class GP_Test_Route_Translation_Helpers extends GP_UnitTestCase_Route {
 		$this->assertEquals( 'original-permalink', $this->route->loaded_template );
 	}
 
+	/**
+	 * Test that the page shows the names of the translation statuses, not the stored values.
+	 *
+	 * @dataProvider data_comment_translation_statuses
+	 *
+	 * @param mixed  $status   The status stored with the comment, or null to store it by the ID of the translation.
+	 * @param string $expected The expected text in the comment.
+	 */
+	function test_original_permalink_shows_the_names_of_the_translation_statuses( $status, $expected ) {
+		$user_id     = $this->set_admin_user_as_current();
+		$set         = $this->factory->translation_set->create_with_project_and_locale();
+		$translation = $this->factory->translation->create_with_original_for_translation_set( $set, array( 'status' => 'changesrequested' ) );
+		$comment_id  = $this->create_discussion( GP::$original->get( $translation->original_id ), $set->locale, $user_id );
+		update_comment_meta( $comment_id, 'translation_id', $translation->id );
+		update_comment_meta( $comment_id, 'translation_status', $status ?? array( $translation->id => 'changesrequested' ) );
+
+		$this->request_route( 'original_permalink', $set->project->path, $translation->original_id, $set->locale, $set->slug );
+
+		$text = preg_replace( '/\s+/', ' ', wp_strip_all_tags( $this->route->template_output ) );
+		$this->assertStringContainsString( 'Changes requested translation:', $text );
+		$this->assertStringContainsString( $expected, $text );
+	}
+
+	function data_comment_translation_statuses() {
+		return array(
+			'by the ID of the translation' => array( null, 'Translation (Changes requested):' ),
+			'without the ID'               => array( array( 'waiting' ), 'Translation (Waiting):' ),
+			'not in an array'              => array( 'waiting', 'Translation (Waiting):' ),
+			'for another translation only' => array( array( 999999 => 'waiting' ), 'Translation:' ),
+		);
+	}
+
 	function test_original_permalink_passes_the_locale_to_the_optin_message() {
 		wp_set_current_user( $this->factory->user->create() );
 

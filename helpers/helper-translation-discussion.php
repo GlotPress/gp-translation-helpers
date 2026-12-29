@@ -824,6 +824,28 @@ class Helper_Translation_Discussion extends GP_Translation_Helper {
 	}
 
 	/**
+	 * Gets the name of a translation status.
+	 *
+	 * @since 0.0.2
+	 *
+	 * @param string $status The translation status.
+	 *
+	 * @return string The name to show for the status.
+	 */
+	public static function get_translation_status_name( string $status ): string {
+		$names = array(
+			'current'          => __( 'Current', 'glotpress' ),
+			'waiting'          => __( 'Waiting', 'glotpress' ),
+			'fuzzy'            => __( 'Fuzzy', 'glotpress' ),
+			'old'              => __( 'Old', 'glotpress' ),
+			'rejected'         => __( 'Rejected', 'glotpress' ),
+			'changesrequested' => __( 'Changes requested', 'glotpress' ),
+		);
+
+		return $names[ $status ] ?? ucfirst( $status );
+	}
+
+	/**
 	 * Sets the translation_status meta_key as "unknown" if is not in the accepted values.
 	 *
 	 * Used as sanitize callback in the register_meta for the "comment" object type,
@@ -1189,10 +1211,10 @@ function gth_discussion_callback( WP_Comment $comment, array $args, int $depth )
 			}
 
 			if ( $comment_translation_id && $comment_translation_id !== $current_translation_id ) {
-				$translation_status = '';
-				if ( $_translation_status ) {
-
-					$translation_status = ( is_array( $_translation_status ) && array_key_exists( $comment_translation_id, $_translation_status ) ) ? '(' . $_translation_status[ $comment_translation_id ] . ')' : ' (' . $_translation_status[0] . ')';
+				$translation_statuses = (array) $_translation_status;
+				$translation_status   = $translation_statuses[ $comment_translation_id ] ?? $translation_statuses[0] ?? '';
+				if ( $translation_status ) {
+					$translation_status = ' (' . Helper_Translation_Discussion::get_translation_status_name( $translation_status ) . ')';
 				}
 				gth_print_translation( $comment_translation_id, $args, 'Translation' . $translation_status . ': ' );
 			}
