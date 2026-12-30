@@ -502,11 +502,14 @@ jQuery( function( $ ) {
 
 	async function invokeChatGPT( prompt, response_span ) {
 		const request = {
-			model: 'gpt-3.5-turbo',
+			model: $gp_comment_feedback_settings.openai_model,
 			messages: prompt,
-			temperature: parseFloat( $gp_comment_feedback_settings.openai_temperature ),
 			stream: true,
 		};
+		// Reasoning models reject a custom temperature.
+		if ( ! /^(o\d|gpt-5)/.test( request.model ) ) {
+			request.temperature = parseFloat( $gp_comment_feedback_settings.openai_temperature );
+		}
 		let result = '';
 		const parser = EventStreamParser( function( event ) {
 			if ( event.type === 'event' ) {
@@ -532,6 +535,11 @@ jQuery( function( $ ) {
 				body: JSON.stringify( request ),
 			},
 		);
+		if ( ! response.ok ) {
+			const body = await response.json().catch( () => null );
+			response_span.text( body && body.error && body.error.message ? body.error.message : 'The request to OpenAI failed with status ' + response.status + '.' );
+			return false;
+		}
 		const reader = response.body.pipeThrough( new TextDecoderStream() ).getReader();
 
 		while ( true ) {
@@ -541,6 +549,7 @@ jQuery( function( $ ) {
 			}
 			parser.feed( value );
 		}
+		return true;
 	}
 
 	/**
@@ -599,12 +608,19 @@ jQuery( function( $ ) {
 
 		currentRow.find( '.openai-review .suggestions__loading-indicator' ).hide();
 		currentRow.find( '.openai-review .auto-review-result' ).html( '<h4>Review by ChatGPT' ).append( '<span style="white-space: pre-line">' );
-		invokeChatGPT( messages, currentRow.find( '.openai-review .auto-review-result span' ) ).then( () => {
+		const response_span = currentRow.find( '.openai-review .auto-review-result span' );
+		invokeChatGPT( messages, response_span ).catch( () => {
+			response_span.text( 'The request to OpenAI failed.' );
+			return false;
+		} ).then( ( reviewed ) => {
 			const ids = currentRow[ 0 ].id.split( /-/ );
 			const permalink = new URL( window.location.href );
 			permalink.searchParams = new URLSearchParams( { 'filters[status]': 'either', 'filters[original_id]': ids[ 1 ], 'filters[translation_id]': ids[ 2 ] } );
 			currentRow.find( '.openai-review .auto-review-result' ).append( ' <a href="#" class="retry-auto-review">Retry</a>' );
-			githubIssueUrl = generateGithubIssueURL( original_str.text(), currentRow.find( '.foreign-text:first' ).val(), permalink.toString(), $( '.auto-review-result span' ).text() );
+			if ( ! reviewed ) {
+				return;
+			}
+			githubIssueUrl = generateGithubIssueURL( original_str.text(), currentRow.find( '.foreign-text:first' ).val(), permalink.toString(), currentRow.find( '.openai-review .auto-review-result span' ).text() );
 			currentRow.find( '.openai-review .auto-review-result' ).append( ' <a href="' + githubIssueUrl + '">Give Feedback</a>' );
 		} );
 	}

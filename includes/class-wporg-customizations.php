@@ -91,6 +91,16 @@ class WPorg_GlotPress_Customizations {
 					return;
 				}
 			);
+			add_filter(
+				'gp_get_openai_model',
+				function ( $model ) {
+					$default_sort = get_user_option( 'gp_default_sort' );
+					if ( is_array( $default_sort ) && ! empty( $default_sort['openai_model'] ) ) {
+						return $default_sort['openai_model'];
+					}
+					return $model;
+				}
+			);
 		}
 	}
 }

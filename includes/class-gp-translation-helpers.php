@@ -406,6 +406,7 @@ class GP_Translation_Helpers {
 				'locale_slug'        => $translation_set['locale_slug'],
 				'language'           => $gp_locale ? $gp_locale->english_name : 'Unknown',
 				'openai_key'         => apply_filters( 'gp_get_openai_key', null ),
+				'openai_model'       => apply_filters( 'gp_get_openai_model', 'gpt-5.4-nano' ),
 				'openai_temperature' => apply_filters( 'gp_get_openai_temperature', 0.8 ),
 				'comment_reasons'    => Helper_Translation_Discussion::get_comment_reasons( $translation_set['locale_slug'] ),
 			)
