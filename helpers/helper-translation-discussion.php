@@ -843,6 +843,27 @@ class Helper_Translation_Discussion extends GP_Translation_Helper {
 	}
 
 	/**
+	 * Gets the URL of the discussion that a comment from a bulk rejection links to.
+	 *
+	 * @param WP_Comment $comment The comment.
+	 *
+	 * @return string The URL, or an empty string if the comment does not link to another one.
+	 */
+	public static function get_linked_comment_url( WP_Comment $comment ): string {
+		$linked_comment_id = get_comment_meta( $comment->comment_ID, 'linked_comment_id', true );
+		if ( $linked_comment_id ) {
+			return get_comment( $linked_comment_id ) ? get_comment_link( $linked_comment_id ) : '';
+		}
+
+		// Older comments have the URL as their content.
+		if ( preg_match( '!^' . home_url( gp_url() ) . '[a-z0-9_/#-]+$!i', $comment->comment_content ) ) {
+			return $comment->comment_content;
+		}
+
+		return '';
+	}
+
+	/**
 	 * The comment reply link override.
 	 *
 	 * @param      string  $link     The link.
@@ -1048,7 +1069,8 @@ function gth_print_translation( $comment_translation_id, $args, $prefix = '' ) {
 function gth_discussion_callback( WP_Comment $comment, array $args, int $depth ) {
 	$GLOBALS['comment'] = $comment;// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 
-	$is_linking_comment = preg_match( '!^' . home_url( gp_url() ) . '[a-z0-9_/#-]+$!i', $comment->comment_content );
+	$linked_comment_url = Helper_Translation_Discussion::get_linked_comment_url( $comment );
+	$is_linking_comment = '' !== $linked_comment_url;
 
 	$comment_locale         = get_comment_meta( $comment->comment_ID, 'locale', true );
 	$current_locale         = $args['locale_slug'];
@@ -1098,7 +1120,7 @@ function gth_discussion_callback( WP_Comment $comment, array $args, int $depth )
 	<div class="comment-content" dir="auto">
 		<?php
 		if ( $is_linking_comment ) :
-			$linked_comment = $comment->comment_content;
+			$linked_comment = $linked_comment_url;
 			$parts          = wp_parse_url( $linked_comment );
 			$parts['path']  = rtrim( $parts['path'], '/' );
 			$path_parts     = explode( '/', $parts['path'] );
@@ -1163,7 +1185,7 @@ function gth_discussion_callback( WP_Comment $comment, array $args, int $depth )
 			if ( $is_linking_comment ) {
 				?>
 				<span class="alignright">
-					<a href="<?php echo esc_url( $comment->comment_content ); ?>"><?php esc_html_e( 'Reply' ); ?></a>
+					<a href="<?php echo esc_url( $linked_comment_url ); ?>"><?php esc_html_e( 'Reply' ); ?></a>
 				</span>
 				<?php
 			} else {

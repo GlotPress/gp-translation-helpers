@@ -518,11 +518,12 @@ class GP_Translation_Helpers {
 		}
 
 		if ( $feedback_pairs ) {
-			// For other strings post link to the comment.
-			$comment = get_comment_link( $first_comment_id );
+			// The text leaves out the URL, whose project slug would notify everyone who follows that keyword.
+			$comment = __( 'This translation is part of a discussion about several strings.', 'glotpress' );
 			foreach ( $feedback_pairs as $pair ) {
 				$comment_id = $this->insert_comment( $comment, $pair['original_id'], $comment_reason, $pair['translation_id'], $locale_slug, $_SERVER, $pair['translation_status'] );
 				if ( $comment_id ) {
+					add_comment_meta( $comment_id, 'linked_comment_id', $first_comment_id );
 					GP_Notifications::add_related_comment( get_comment( $comment_id ) );
 				}
 			}

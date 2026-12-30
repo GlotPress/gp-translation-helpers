@@ -21,9 +21,8 @@ $bulk_comments                  = array();
 $latest_comment_date_by_post_id = array();
 
 foreach ( $comments as $_comment ) {
-	$is_linking_comment = preg_match( '!^' . home_url( gp_url() ) . '[a-z0-9_/#-]+$!i', $_comment->comment_content );
-	if ( $is_linking_comment ) {
-		$linked_comment = $_comment->comment_content;
+	$linked_comment = Helper_Translation_Discussion::get_linked_comment_url( $_comment );
+	if ( $linked_comment ) {
 		$parts          = wp_parse_url( $linked_comment );
 		$parts['path']  = rtrim( $parts['path'], '/' );
 		$parts['path']  = rtrim( $parts['path'], '/' );
@@ -60,7 +59,7 @@ foreach ( $comments as $_comment ) {
 foreach ( $bulk_comments as $original_id => $_comments ) {
 	foreach ( $_comments as $_comment ) {
 		if ( ! isset( $comments_by_post_id[ $_comment->comment_post_ID ] ) ) {
-			$linked_comment       = $_comment->comment_content;
+			$linked_comment       = Helper_Translation_Discussion::get_linked_comment_url( $_comment );
 			$parts                = wp_parse_url( $linked_comment );
 			$comment_id           = intval( str_replace( 'comment-', '', $parts['fragment'] ?? '' ) );
 			$linked_first_comment = $comment_id ? get_comment( $comment_id ) : null;
@@ -187,7 +186,7 @@ $args = array(
 								}
 
 								?>
-							<li class="bulk-comment-item"><a href="<?php echo esc_attr( $_comment->comment_content ); ?>"><?php echo esc_html( $bulk_link_text ); ?></a></li>
+							<li class="bulk-comment-item"><a href="<?php echo esc_url( Helper_Translation_Discussion::get_linked_comment_url( $_comment ) ); ?>"><?php echo esc_html( $bulk_link_text ); ?></a></li>
 								<?php
 							}
 							?>
