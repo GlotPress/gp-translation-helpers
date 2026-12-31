@@ -104,6 +104,8 @@ class GP_Notifications {
 	/**
 	 * Sends the action notification (approval, rejection, fuzzy) to the translator.
 	 *
+	 * After a bulk rejection, each translator gets one email about their own translations.
+	 *
 	 * @since 0.0.2
 	 *
 	 * @param WP_Comment $comment      The comment object.
@@ -112,15 +114,52 @@ class GP_Notifications {
 	 * @return void
 	 */
 	public static function send_action_email_to_translator( WP_Comment $comment, array $comment_meta ) {
-		$translation_id = $comment_meta['translation_id'];
-		$translation    = GP::$translation->get( $translation_id );
-		$translator     = get_user_by( 'id', $translation->user_id );
-		if ( false === $translator ) {
-			$translator = get_user_by( 'id', $translation->user_id_last_modified );
+		$related_comments  = self::$related_comments;
+		$comments_by_email = self::group_comments_by_translator_email( array_merge( array( $comment ), $related_comments ) );
+		foreach ( $comments_by_email as $email_address => $translator_comments ) {
+			// Only the first comment of a bulk rejection has the feedback, the others link to it.
+			$translator_comment                  = clone array_shift( $translator_comments );
+			$translator_comment->comment_content = $comment->comment_content;
+
+			self::$related_comments = $translator_comments;
+			self::send_emails( $translator_comment, get_comment_meta( $translator_comment->comment_ID ), array( $email_address ) );
 		}
-		if ( $translator ) {
-			self::send_emails( $comment, $comment_meta, array( $translator->user_email ) );
+		self::$related_comments = $related_comments;
+	}
+
+	/**
+	 * Groups comments by the email address of the user whose translation they are about.
+	 *
+	 * @since 0.0.2
+	 *
+	 * @param WP_Comment[] $comments The comments.
+	 *
+	 * @return array The comments, keyed by email address.
+	 */
+	private static function group_comments_by_translator_email( array $comments ): array {
+		update_meta_cache( 'comment', wp_list_pluck( $comments, 'comment_ID' ) );
+		$translation_ids = array();
+		foreach ( $comments as $comment ) {
+			$translation_ids[] = (int) get_comment_meta( $comment->comment_ID, 'translation_id', true );
 		}
+		$translations = array_column( GP::$translation->find_many( array( 'id' => $translation_ids ) ), null, 'id' );
+
+		$comments_by_email = array();
+		foreach ( $comments as $index => $comment ) {
+			$translation = $translations[ $translation_ids[ $index ] ] ?? null;
+			if ( ! $translation ) {
+				continue;
+			}
+			$translator = get_user_by( 'id', $translation->user_id );
+			if ( false === $translator ) {
+				$translator = get_user_by( 'id', $translation->user_id_last_modified );
+			}
+			if ( $translator ) {
+				$comments_by_email[ $translator->user_email ][] = $comment;
+			}
+		}
+
+		return $comments_by_email;
 	}
 
 	/**
@@ -335,6 +374,9 @@ class GP_Notifications {
 		}
 		$email_addresses = self::remove_commenter_email_address( $comment, $email_addresses );
 		$email_addresses = self::remove_optout_discussion_email_addresses( $original->id, $email_addresses );
+		if ( ! $email_addresses ) {
+			return false;
+		}
 
 		$headers = array(
 			'Content-Type: text/html; charset=UTF-8',

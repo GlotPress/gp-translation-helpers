@@ -77,11 +77,12 @@ class Ajax_Request_Test extends WP_Ajax_UnitTestCase {
 		);
 	}
 
-	private function create_translation( $set, $original ) {
+	private function create_translation( $set, $original, $user_id = 0 ) {
 		return $this->gp->translation->create(
 			array(
 				'original_id'        => $original->id,
 				'translation_set_id' => $set->id,
+				'user_id'            => $user_id,
 				'status'             => 'waiting',
 			)
 		);
@@ -174,6 +175,8 @@ class Ajax_Request_Test extends WP_Ajax_UnitTestCase {
 		$gp_test_notifications->setUp();
 
 		$translation = $gp_test_notifications->translation;
+		// Reviewers get no email about their own translations.
+		$translation->save( array( 'user_id' => $this->gp->user->create() ) );
 		$translation->set_status( 'changesrequested' );
 
 		$this->assertEquals( 'changesrequested', $translation->status );
@@ -197,6 +200,38 @@ class Ajax_Request_Test extends WP_Ajax_UnitTestCase {
 
 		$this->assertSame( 1, $pre_wp_mail->get_call_count() );
 
+	}
+
+	function test_bulk_feedback_emails_each_translator_about_their_own_translations() {
+		$set       = $this->create_set( 'de' );
+		$validator = $this->create_validator( $set );
+		$anna      = $this->gp->user->create( array( 'user_email' => 'anna@example.org' ) );
+		$bert      = $this->gp->user->create( array( 'user_email' => 'bert@example.org' ) );
+		$originals = array();
+		$ids       = array();
+		foreach ( array( 0, $validator, $anna, $bert, $anna ) as $user_id ) {
+			$original    = $this->create_original( $set );
+			$originals[] = $original->id;
+			$ids[]       = $this->create_translation( $set, $original, $user_id )->id;
+		}
+		$pre_wp_mail = new MockAction();
+		add_filter( 'pre_wp_mail', array( $pre_wp_mail, 'filter' ), 10, 2 );
+
+		wp_set_current_user( $validator );
+		$this->post_feedback( 'de', $originals, $ids );
+
+		$emails = array_column( $pre_wp_mail->get_args(), 1 );
+		$this->assertCount( 2, $emails );
+		$expected = array(
+			'Bcc: anna@example.org' => array( $originals[2], $originals[4] ),
+			'Bcc: bert@example.org' => array( $originals[3] ),
+		);
+		foreach ( $emails as $email ) {
+			$this->assertArrayHasKey( end( $email['headers'] ), $expected );
+			$this->assertStringContainsString( '</strong> Feedback comment<br/>', $email['message'] );
+			preg_match_all( '!href="[^"#]+/(\d+)\b[^"#]*"!', $email['message'], $linked );
+			$this->assertEquals( $expected[ end( $email['headers'] ) ], $linked[1] );
+		}
 	}
 
 	function test_feedback_on_a_visible_original_creates_an_approved_comment() {
