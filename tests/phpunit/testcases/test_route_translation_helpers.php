@@ -147,6 +147,27 @@ class GP_Test_Route_Translation_Helpers extends GP_UnitTestCase_Route {
 		$this->assertNull( $received );
 	}
 
+	/**
+	 * A discussion link with the wrong project redirects to the same discussion in the project of the original.
+	 */
+	function test_original_permalink_keeps_the_locale_when_redirecting_to_the_right_project() {
+		$set           = $this->factory->translation_set->create_with_project_and_locale();
+		$original      = $this->create_original( $set );
+		$other_project = $this->factory->project->create();
+		$location      = null;
+		add_filter(
+			'wp_redirect',
+			function ( $url ) use ( &$location ) {
+				$location = $url;
+				throw new Exception( 'Stops the request before exit.' );
+			}
+		);
+
+		$this->request_route( 'original_permalink', $other_project->path, $original->id, $set->locale, $set->slug );
+
+		$this->assertSame( home_url( gp_url_project( $set->project->path, array( $original->id, $set->locale, $set->slug ) ) ), $location );
+	}
+
 	function test_original_permalink_does_not_disclose_a_hidden_original_through_another_project() {
 		$set_a  = $this->factory->translation_set->create_with_project_and_locale();
 		$hidden = $this->create_original( $set_a, -2, 'Hidden string' );
