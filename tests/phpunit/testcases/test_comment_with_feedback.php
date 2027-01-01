@@ -87,7 +87,7 @@ class Ajax_Request_Test extends WP_Ajax_UnitTestCase {
 		);
 	}
 
-	private function post_feedback( $locale_slug, $original_ids, $translation_ids, $translation_status = null ) {
+	private function post_feedback( $locale_slug, $original_ids, $translation_ids, $translation_status = null, $comment = 'Feedback comment' ) {
 		$_POST['nonce'] = wp_create_nonce( 'gp_comment_feedback' );
 		$_POST['data']  = array(
 			'locale_slug'        => $locale_slug,
@@ -95,7 +95,8 @@ class Ajax_Request_Test extends WP_Ajax_UnitTestCase {
 			'translation_id'     => $translation_ids,
 			'original_id'        => $original_ids,
 			'reason'             => array( 'typo' ),
-			'comment'            => 'Feedback comment',
+			// WordPress adds slashes to the request data.
+			'comment'            => wp_slash( $comment ),
 		);
 
 		try {
@@ -213,6 +214,35 @@ class Ajax_Request_Test extends WP_Ajax_UnitTestCase {
 		$this->assertSame( '1', $comments[0]->comment_approved );
 		$this->assertEquals( $translation->id, get_comment_meta( $comments[0]->comment_ID, 'translation_id', true ) );
 		$this->assertSame( 'de', get_comment_meta( $comments[0]->comment_ID, 'locale', true ) );
+	}
+
+	/**
+	 * @dataProvider data_feedback_comments
+	 */
+	function test_feedback_comment_keeps_links_and_text( $comment, $expected ) {
+		$set = $this->create_set( 'ja' );
+		wp_set_current_user( $this->create_validator( $set ) );
+		$original    = $this->create_original( $set );
+		$translation = $this->create_translation( $set, $original );
+
+		$response = $this->post_feedback( 'ja', array( $original->id ), array( $translation->id ), null, $comment );
+
+		$this->assertTrue( $response->success );
+		$this->assertSame( $expected, $this->comments_on( $original )[0]->comment_content );
+	}
+
+	public function data_feedback_comments() {
+		return array(
+			'percent-encoded link'      => array(
+				'See https://example.org/?filters%5Bterm%5D=%E6%9C%89%E5%8A%B9#%E8%A1%A8%E8%A8%98 please.',
+				'See https://example.org/?filters%5Bterm%5D=%E6%9C%89%E5%8A%B9#%E8%A1%A8%E8%A8%98 please.',
+			),
+			'line break'                => array( "First line.\nSecond line.", "First line.\nSecond line." ),
+			'quotes and a backslash'    => array( "Don't use \"\\n\" here.", "Don't use \"\\n\" here." ),
+			'markup'                    => array( '<img src="x" onerror="alert(1)">Wrong <b>word</b>.', 'Wrong word.' ),
+			'surrounding whitespace'    => array( "  Typo.\n", 'Typo.' ),
+			'value that is not a string' => array( array( 'Typo.' ), '' ),
+		);
 	}
 
 	function test_a_request_whose_ids_are_not_arrays_is_rejected() {
