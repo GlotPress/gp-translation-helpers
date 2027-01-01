@@ -196,6 +196,31 @@ div#TB_ajaxWindowTitle {
 	font-size: 1.2em;
 	padding: 8px;
 }
+/* ThickBox places the top at 50% - 220px, this keeps the bottom on the screen. */
+#TB_window {
+	max-height: calc(50% + 210px);
+	overflow: auto;
+}
+/* Small screens. ThickBox sets the width and the margins inline. */
+@media (max-width: 660px), (max-height: 640px) {
+	#TB_window {
+		top: 10px;
+		right: 10px;
+		left: 10px;
+		width: auto !important;
+		max-width: 630px;
+		max-height: calc(100% - 20px);
+		margin: 0 auto !important;
+	}
+	div#TB_ajaxContent {
+		width: auto !important;
+	}
+}
+@media (max-width: 480px) {
+	.modal-item {
+		width: 49%;
+	}
+}
 .meta summary.feedback-summary, .meta summary.chatgpt-summary{
 	font-size: 1.1em;
 	font-weight: bold;
