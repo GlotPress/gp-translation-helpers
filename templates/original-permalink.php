@@ -60,7 +60,7 @@ gp_tmpl_header();
 	<?php $translation_permalink = $generate_permalink( $translation->id ); ?>
 	<p>
 	
-		<?php echo esc_html( ucfirst( $translation->status ) ); ?> translation:
+		<?php echo esc_html( Helper_Translation_Discussion::get_translation_status_name( $translation->status ) ); ?> translation:
 		<?php
 		if ( ( '' == $translation->translation_1 ) && ( '' == $translation->translation_2 ) &&
 					( '' == $translation->translation_3 ) && ( '' == $translation->translation_4 ) &&
@@ -83,7 +83,7 @@ gp_tmpl_header();
 	<?php foreach ( $existing_translations as $e ) : ?>
 		<p>
 		<?php $translation_permalink = $generate_permalink( $e->id ); ?>
-			<?php echo esc_html( ucfirst( $e->status ) ); ?> translation:
+			<?php echo esc_html( Helper_Translation_Discussion::get_translation_status_name( $e->status ) ); ?> translation:
 			<?php
 			if ( ( '' == $e->translation_1 ) && ( '' == $e->translation_2 ) &&
 						( '' == $e->translation_3 ) && ( '' == $e->translation_4 ) &&

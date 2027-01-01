@@ -162,25 +162,7 @@ class Helper_History extends GP_Translation_Helper {
 		foreach ( GP::$translation->get_static( 'statuses' ) as $legend_status ) {
 			$legend .= '<div class="box status-' . esc_attr( $legend_status ) . '"></div>';
 			$legend .= '<div>';
-			switch ( $legend_status ) {
-				case 'current':
-					$legend .= esc_html__( 'Current', 'glotpress' );
-					break;
-				case 'waiting':
-					$legend .= esc_html__( 'Waiting', 'glotpress' );
-					break;
-				case 'fuzzy':
-					$legend .= esc_html__( 'Fuzzy', 'glotpress' );
-					break;
-				case 'old':
-					$legend .= esc_html__( 'Old', 'glotpress' );
-					break;
-				case 'rejected':
-					$legend .= esc_html__( 'Rejected', 'glotpress' );
-					break;
-				default:
-					$legend .= esc_html( $legend_status );
-			}
+			$legend .= esc_html( Helper_Translation_Discussion::get_translation_status_name( $legend_status ) );
 			$legend .= '</div>';
 		}
 		$legend .= '<div class="box has-warnings"></div>';
