@@ -379,3 +379,69 @@ td.gtes-involved a{
 	animation-delay: 320ms;
 	margin-left: 1em;
 }
+
+/* Small screens. */
+@media (max-width: 782px) {
+	#original {
+		overflow-wrap: break-word;
+	}
+	#original .helpers-tabs {
+		white-space: normal;
+	}
+	#original .other-locales {
+		overflow-wrap: anywhere;
+	}
+	#original #translation-history-table {
+		table-layout: auto;
+		font-size: 0.8rem;
+	}
+	#original #translation-history-table th,
+	#original #translation-history-table td {
+		padding: 5px;
+		font-size: inherit;
+	}
+	#original #translation-history-table td {
+		overflow-wrap: anywhere;
+	}
+	#original #translation-history-table td:first-child {
+		overflow-wrap: normal;
+	}
+	.discussion-list .children {
+		padding-left: 10px;
+	}
+	article.comment {
+		margin-right: 0;
+	}
+	article.comment footer .comment-author {
+		overflow: hidden;
+	}
+	#original .hide-textarea,
+	#original #comment_topic {
+		box-sizing: border-box;
+		max-width: 100%;
+	}
+	.discussions-table,
+	.discussions-table tbody,
+	.discussions-table tr,
+	.discussions-table td {
+		display: block;
+		width: auto;
+	}
+	.discussions-table thead {
+		display: none;
+	}
+	.discussions-table tr {
+		padding: 10px 0;
+	}
+	.discussions-table tr + tr {
+		border-top: 1px solid #ccc;
+	}
+	.discussions-table td {
+		padding: 5px 10px;
+		border: 0;
+	}
+	.discussions-table td::before {
+		content: attr(data-colname) ": ";
+		font-weight: bold;
+	}
+}
