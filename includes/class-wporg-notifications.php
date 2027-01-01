@@ -428,9 +428,11 @@ class WPorg_GlotPress_Notifications {
 	 * @return string|null The email body message.
 	 */
 	public static function get_email_body( WP_Comment $comment, ?array $comment_meta ): ?string {
-		$project         = self::get_project_from_post_id( $comment->comment_post_ID );
 		$original        = self::get_original( $comment->comment_post_ID );
-		$url             = GP_Route_Translation_Helpers::get_permalink( $project->path, $original->id );
+		$project         = GP::$project->get( $original->project_id );
+		$locale_slug     = $comment_meta['locale'][0] ?? null;
+		$set_slug        = GP_Notifications::get_translation_set_slug( $comment_meta );
+		$url             = GP_Route_Translation_Helpers::get_permalink( $project->path, $original->id, $set_slug, $locale_slug );
 		$link_to_comment = $url . '#comment-' . $comment->comment_ID;
 		$output          = esc_html__( 'Hi:' );
 		$output         .= '<br><br>';
@@ -469,43 +471,22 @@ class WPorg_GlotPress_Notifications {
 			);
 			$output         .= '- <strong>' . esc_html__( 'Reason(s): ' ) . '</strong>' . esc_html( implode( ', ', $reasons ) ) . '<br>';
 		}
-		$output .= '- <strong>' . esc_html__( 'Comment: ' ) . '</strong>' . esc_html( $comment->comment_content ) . '</pre>';
-		$output .= '<br><br>';
+		$output .= '- <strong>' . esc_html__( 'Comment: ' ) . '</strong>' . esc_html( $comment->comment_content ) . '<br>';
+		$related_originals = GP_Notifications::get_related_originals( $original );
+		if ( $related_originals ) {
+			/* translators: %s: Number of strings. */
+			$output .= '- <strong>' . esc_html( sprintf( _n( 'This comment is also about %s other string:', 'This comment is also about %s other strings:', count( $related_originals ) ), number_format_i18n( count( $related_originals ) ) ) ) . '</strong><br>';
+			foreach ( $related_originals as $related_original ) {
+				$related_url = GP_Route_Translation_Helpers::get_permalink( $project->path, $related_original->id, $set_slug, $locale_slug );
+				$output     .= '&nbsp;&nbsp;&nbsp; - <a href="' . $related_url . '">' . esc_html( $related_original->singular ) . '</a><br>';
+			}
+		}
+		$output .= '<br>';
 		$output .= esc_html__( 'Have a nice day' );
 		$output .= '<br><br>';
 		$output .= esc_html__( 'This is an automated message. Please, do not reply directly to this email.' );
 
 		return $output;
-	}
-
-
-	/**
-	 * Gets the project the translated string belongs to.
-	 *
-	 * @since 0.0.2
-	 *
-	 * @param int $post_id The id of the shadow post used for the discussion.
-	 *
-	 * @return false|GP_Project The project the translated string belongs to.
-	 */
-	private static function get_project_from_post_id( int $post_id ) {
-		$terms = wp_get_object_terms( $post_id, Helper_Translation_Discussion::LINK_TAXONOMY, array( 'number' => 1 ) );
-		if ( empty( $terms ) ) {
-			return false;
-		}
-
-		$original      = GP::$original->get( $terms[0]->slug );
-		$project_id    = $original->project_id;
-		$project       = GP::$project->get( $project_id );
-		$main_projects = self::get_main_projects();
-
-		// If the parent project is not a main project, get the parent project. We need to do this
-		// because we have 3 levels of projects. E.g. wp-plugins->akismet->stable and the PTE are
-		// assigned to the second level.
-		if ( ( ! is_null( $project->parent_project_id ) ) && ( ! in_array( $project->parent_project_id, $main_projects, false ) ) ) {
-			$project = GP::$project->get( $project->parent_project_id );
-		}
-		return $project;
 	}
 
 	/**
