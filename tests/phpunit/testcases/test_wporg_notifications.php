@@ -322,4 +322,30 @@ class GP_Test_WPorg_Notifications extends GP_UnitTestCase {
 			$roles
 		);
 	}
+
+	/**
+	 * Test that the email links to the discussion page in the project that has the original.
+	 *
+	 * @dataProvider data_email_discussion_paths
+	 *
+	 * @param string $locale_slug The locale of the comment.
+	 * @param string $path        The expected path after the ID of the original.
+	 */
+	public function test_email_links_to_the_project_of_the_original( $locale_slug, $path ) {
+		$comment_id = $this->comment_on_discussion( $this->factory->user->create_and_get(), $this->original );
+		update_comment_meta( $comment_id, 'locale', $locale_slug );
+
+		$body = WPorg_GlotPress_Notifications::get_email_body( get_comment( $comment_id ), get_comment_meta( $comment_id ) );
+		$url  = home_url( gp_url_project( "wp-plugins/test-plugin/stable/{$this->original->id}{$path}" ) );
+
+		$this->assertStringContainsString( '<a href="' . $url . '#comment-' . $comment_id . '">', $body );
+		$this->assertStringContainsString( '<a href="' . $url . '">' . $url . '</a>', $body );
+	}
+
+	public function data_email_discussion_paths() {
+		return array(
+			'comment with a locale'    => array( 'nl', '/nl/default' ),
+			'comment without a locale' => array( '', '' ),
+		);
+	}
 }
